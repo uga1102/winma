@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>贏麻了 - 線下麻將電競路由器</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: linear-gradient(135deg, #0d0d18 0%, #1a1a2e 100%);
+    min-height: 100vh;
+    color: #fff;
+  }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; gap: 24px; flex-wrap: wrap;
+  }
+
+  /* ============================================================
+     PHONE FRAME
+  ============================================================ */
+  .phone {
+    width: 390px;
+    height: 844px;
+    border-radius: 48px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 0 12px #1a1a1a, 0 0 0 14px #333;
+    transition: background .35s;
+  }
+  .notch {
+    position: absolute; top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 28px;
+    background: #000;
+    border-radius: 0 0 18px 18px;
+    z-index: 1000;
+  }
+  .statusbar {
+    height: 44px;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 32px;
+    font-size: 14px; font-weight: 700;
+    position: relative; z-index: 999;
+  }
+
+  .screen {
+    height: calc(100% - 44px - 84px);
+    overflow-y: auto; overflow-x: hidden;
+    display: none;
+    position: relative;
+  }
+  .screen.active { display: block; }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* ============================================================
+     ⚡ ANIME MODE (default) - 熱血動漫
+  ============================================================ */
+  .phone {
+    background: #0f1419;
+    color: #fff;
+    --bg: #0f1419;
+    --surface: rgba(255,255,255,0.05);
+    --surface-2: rgba(255,255,255,0.08);
+    --border: rgba(255,255,255,0.08);
+    --text: #fff;
+    --text-2: #aaa;
+    --gold: #ffd700;
+    --gold-2: #ff8c00;
+    --red: #c9302c;
+    --green: #2ea043;
+    --blue: #4a90e2;
+    --purple: #7c3aed;
+    --font-base: 14px;
+    --font-title: 18px;
+    --btn-h: 44px;
+    --radius: 16px;
+  }
+  .phone.classic {
+    background: #f5f5f0;
+    color: #1a1a1a;
+    --bg: #f5f5f0;
+    --surface: #ffffff;
+    --surface-2: #f0ede5;
+    --border: rgba(0,0,0,0.12);
+    --text: #1a1a1a;
+    --text-2: #555;
+    --gold: #b8860b;
+    --gold-2: #8b6914;
+    --red: #a02622;
+    --green: #007a33;
+    --blue: #1a4d7c;
+    --purple: #5a2d8c;
+    --font-base: 18px;
+    --font-title: 24px;
+    --btn-h: 64px;
+    --radius: 12px;
+  }
+
+  /* Mode toggle button */
+  .mode-toggle {
+    position: absolute;
+    top: 52px; right: 16px;
+    z-index: 998;
+    background: var(--surface-2);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .phone.classic .mode-toggle {
+    background: #fff;
+    border: 2px solid var(--green);
+    color: var(--green);
+    font-size: 14px;
+    padding: 8px 14px;
+  }
+
+  /* ============================================================
+     BOTTOM TABBAR
+  ============================================================ */
+  .tabbar {
+    position: absolute;
+    bottom: 0; width: 100%;
+    height: 84px;
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: 20px;
+  }
+  .phone.classic .tabbar {
+    background: #fff;
+    border-top: 2px solid var(--green);
+  }
+  .tab {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px;
+    color: var(--text-2);
+    font-size: 11px;
+    cursor: pointer;
+    transition: color .2s;
+  }
+  .tab svg { width: 24px; height: 24px; }
+  .phone.classic .tab { font-size: 14px; font-weight: 700; }
+  .phone.classic .tab svg { width: 30px; height: 30px; }
+  .tab.active { color: var(--gold); }
+  .phone.classic .tab.active { color: var(--green); }
+
+  /* ============================================================
+     HOME SCREEN
+  ============================================================ */
+  .home-hero {
+    padding: 20px 24px 22px;
+    background: linear-gradient(135deg, #c9302c 0%, #8b0000 50%, #4a0000 100%);
+    border-radius: 0 0 32px 32px;
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+  }
+  .phone.classic .home-hero {
+    background: linear-gradient(135deg, #007a33 0%, #00591f 100%);
+    border-radius: 0 0 0 0;
+    border-bottom: 6px solid var(--gold);
+    padding: 20px 24px 24px;
+  }
+  .home-hero::after {
+    content: "🀄";
+    position: absolute;
+    right: -30px; top: -30px;
+    font-size: 200px;
+    opacity: 0.08;
+  }
+  .greeting { font-size: 13px; opacity: 0.8; margin-bottom: 4px; }
+  .phone.classic .greeting { font-size: 16px; }
+  .username { font-size: 22px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .phone.classic .username { font-size: 28px; }
+
+  .stat-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-pill {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 12px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .phone.classic .stat-pill {
+    background: #fff;
+    border: 2px solid var(--gold);
+    color: #1a1a1a;
+    padding: 12px 8px;
+  }
+  .stat-pill .v { font-size: 16px; font-weight: 800; color: var(--gold); }
+  .phone.classic .stat-pill .v { font-size: 22px; color: var(--red); }
+  .stat-pill .l { font-size: 10px; opacity: 0.7; margin-top: 2px; }
+  .phone.classic .stat-pill .l { font-size: 13px; font-weight: 700; opacity: 1; }
+
+  .rank-card {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .phone.classic .rank-card {
+    background: #fff;
+    border: 2px solid var(--green);
+    color: #1a1a1a;
+    padding: 14px;
+  }
+  .rank-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .phone.classic .rank-icon { width: 52px; height: 52px; font-size: 28px; }
+  .rank-info { flex: 1; }
+  .rank-title { font-size: 15px; font-weight: 800; color: var(--gold); }
+  .phone.classic .rank-title { font-size: 20px; color: var(--red); }
+  .rank-sub { font-size: 11px; opacity: 0.7; }
+  .phone.classic .rank-sub { font-size: 14px; opacity: 1; color: #555; }
+  .rank-progress { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .phone.classic .rank-progress { background: #ddd; height: 8px; }
+  .rank-progress-bar { height: 100%; width: 68%; background: linear-gradient(90deg, #ffd700, #ff6b00); border-radius: 2px; }
+
+  /* Dual CTA */
+  .cta-row {
+    margin: 16px 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .cta-big {
+    border-radius: 18px;
+    padding: 18px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .15s;
+    color: #1a1a1a;
+    font-weight: 800;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-big:active { transform: scale(0.96); }
+  .cta-ranked {
+    background: linear-gradient(135deg, #ff4444 0%, #c9302c 100%);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(201,48,44,0.5);
+  }
+  .cta-friend {
+    background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+    box-shadow: 0 6px 18px rgba(255,140,0,0.4);
+  }
+  .phone.classic .cta-big {
+    border-radius: 14px;
+    padding: 22px 12px;
+    border: 3px solid #1a1a1a;
+  }
+  .cta-big .emoji { font-size: 28px; display: block; margin-bottom: 4px; }
+  .cta-big .title { font-size: 16px; }
+  .phone.classic .cta-big .title { font-size: 20px; }
+  .cta-big .small { display: block; font-size: 10px; font-weight: 500; opacity: 0.85; margin-top: 3px; }
+  .phone.classic .cta-big .small { font-size: 13px; }
+
+  .section-title {
+    padding: 8px 24px;
+    font-size: 13px;
+    color: var(--text-2);
+    font-weight: 700;
+    margin-top: 4px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .phone.classic .section-title { font-size: 17px; color: var(--text); padding: 12px 24px 8px; }
+  .section-title .see-all { font-size: 11px; color: var(--gold); }
+  .phone.classic .section-title .see-all { font-size: 14px; color: var(--green); }
+
+  .room-list { padding: 0 24px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .room-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .phone.classic .room-card {
+    background: #fff;
+    border: 2px solid var(--border);
+    padding: 16px;
+  }
+  .room-card:active { background: var(--surface-2); }
+  .room-avatar {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #4a90e2, #2c5282);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .phone.classic .room-avatar { width: 56px; height: 56px; font-size: 28px; border-radius: 10px; }
+  .room-info { flex: 1; min-width: 0; }
+  .room-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+  .phone.classic .room-name { font-size: 18px; }
+  .room-meta { font-size: 11px; color: var(--text-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .phone.classic .room-meta { font-size: 14px; }
+
+  /* Tier chips */
+  .tier {
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .phone.classic .tier { font-size: 13px; padding: 3px 9px; }
+  .tier.t-fun { background: rgba(46,160,67,0.18); color: #4ade80; }
+  .tier.t-norm { background: rgba(255,215,0,0.18); color: #ffd700; }
+  .tier.t-mid { background: rgba(74,144,226,0.18); color: #60a5fa; }
+  .tier.t-rich { background: rgba(201,48,44,0.18); color: #ff6b6b; }
+  .phone.classic .tier.t-fun { background: #d4f4dd; color: #14532d; }
+  .phone.classic .tier.t-norm { background: #fff3c4; color: #856404; }
+  .phone.classic .tier.t-mid { background: #d4e6f9; color: #1a4d7c; }
+  .phone.classic .tier.t-rich { background: #ffd4d4; color: #8b0000; }
+
+  .room-status {
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+  .phone.classic .room-status { font-size: 14px; padding: 6px 12px; }
+  .room-status.fill { background: var(--green); }
+
+  /* ============================================================
+     MATCH FILTERS
+  ============================================================ */
+  .header {
+    padding: 10px 20px 12px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .back-btn {
+    width: 36px; height: 36px;
+    background: var(--surface-2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 18px; color: var(--text);
+  }
+  .phone.classic .back-btn { width: 48px; height: 48px; font-size: 24px; background: #fff; border: 2px solid var(--green); color: var(--green); }
+  .header h2 { font-size: 18px; font-weight: 800; color: var(--text); }
+  .phone.classic .header h2 { font-size: 24px; }
+
+  /* Segmented toggle */
+  .segmented {
+    margin: 0 20px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 4px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .phone.classic .segmented { background: #fff; border: 2px solid var(--border); }
+  .seg-item {
+    padding: 12px;
+    text-align: center;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text-2);
+    transition: all .2s;
+  }
+  .phone.classic .seg-item { font-size: 17px; padding: 16px; }
+  .seg-item.active {
+    background: linear-gradient(135deg, #c9302c, #8b0000);
+    color: #fff;
+  }
+  .seg-item.active.friend {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #1a1a1a;
+  }
+  .phone.classic .seg-item.active { background: var(--red); }
+  .phone.classic .seg-item.active.friend { background: var(--gold); color: #1a1a1a; }
+
+  .filter-section { padding: 0 24px 16px; }
+  .filter-label {
+    font-size: 13px;
+    color: var(--text-2);
+    margin-bottom: 10px; margin-top: 16px;
+    font-weight: 700;
+  }
+  .phone.classic .filter-label { font-size: 17px; color: var(--text); margin-top: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .2s;
+    color: var(--text-2);
+  }
+  .phone.classic .chip { font-size: 16px; padding: 12px 18px; background: #fff; border: 2px solid var(--border); }
+  .chip.active {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #1a1a1a;
+    border-color: transparent;
+    font-weight: 700;
+  }
+  .phone.classic .chip.active { background: var(--green); color: #fff; border-color: var(--green); }
+  .chip.rich {
+    background: linear-gradient(135deg, #c9302c, #8b0000);
+    color: #ffd700;
+    border-color: #ffd700;
+    font-weight: 800;
+  }
+
+  /* 4-tier picker */
+  .tier-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .tier-tile {
+    padding: 14px 8px;
+    border-radius: 14px;
+    text-align: center;
+    cursor: pointer;
+    border: 2px solid transparent;
+    background: var(--surface);
+    transition: all .2s;
+  }
+  .phone.classic .tier-tile { background: #fff; border: 2px solid var(--border); }
+  .tier-tile .dot { font-size: 24px; margin-bottom: 4px; }
+  .tier-tile .tn { font-size: 12px; font-weight: 700; color: var(--text); }
+  .phone.classic .tier-tile .tn { font-size: 15px; }
+  .tier-tile.active.t-fun { border-color: #4ade80; background: rgba(46,160,67,0.15); }
+  .tier-tile.active.t-norm { border-color: #ffd700; background: rgba(255,215,0,0.15); }
+  .tier-tile.active.t-mid { border-color: #60a5fa; background: rgba(74,144,226,0.15); }
+  .tier-tile.active.t-rich { border-color: #ff6b6b; background: rgba(201,48,44,0.15); }
+
+  .slider-row { display: flex; justify-content: space-between; font-size: 13px; margin-top: 12px; color: var(--text-2); }
+  .phone.classic .slider-row { font-size: 17px; color: var(--text); }
+  .slider-val { color: var(--gold); font-weight: 800; }
+  .phone.classic .slider-val { color: var(--red); }
+  input[type=range] { width: 100%; margin-top: 8px; accent-color: var(--gold); }
+  .phone.classic input[type=range] { accent-color: var(--green); height: 30px; }
+
+  .match-btn {
+    margin: 20px;
+    padding: 18px;
+    background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+    border-radius: 18px;
+    text-align: center;
+    color: #1a1a1a;
+    font-weight: 800;
+    font-size: 17px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255,140,0,0.4);
+  }
+  .phone.classic .match-btn { font-size: 22px; padding: 24px; background: var(--green); color: #fff; border: 3px solid #1a1a1a; }
+
+  /* Energy/host counter banner */
+  .energy-banner {
+    margin: 0 20px 12px;
+    padding: 10px 14px;
+    background: rgba(255,140,0,0.1);
+    border: 1px solid rgba(255,140,0,0.3);
+    border-radius: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px;
+    color: var(--gold);
+  }
+  .phone.classic .energy-banner { font-size: 15px; background: #fff5e0; border: 2px solid var(--gold); color: var(--gold-2); }
+  .energy-banner b { font-weight: 800; }
+
+  /* ============================================================
+     SWIPE SCREEN
+  ============================================================ */
+  .swipe-area { padding: 12px 20px; height: 100%; display: flex; flex-direction: column; }
+  .swipe-card {
+    flex: 1;
+    background: linear-gradient(135deg, #2d3561 0%, #1a1f3a 100%);
+    border-radius: 22px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,215,0,0.2);
+    transition: transform .3s, opacity .3s;
+  }
+  .phone.classic .swipe-card { background: #fff; border: 3px solid var(--green); color: #1a1a1a; }
+  .swipe-card .photo {
+    height: 50%;
+    background: linear-gradient(135deg, #ff6b6b, #c9302c);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 110px;
+    position: relative;
+  }
+  .photo .badge {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+    padding: 6px 12px;
+    border-radius: 14px;
+    font-size: 12px; font-weight: 700;
+    color: #ffd700;
+  }
+  .photo .credit {
+    position: absolute; top: 12px; left: 12px;
+    background: rgba(46,160,67,0.85);
+    padding: 6px 10px;
+    border-radius: 14px;
+    font-size: 11px; font-weight: 800;
+    color: #fff;
+  }
+  .photo .distance {
+    position: absolute; bottom: 12px; left: 12px;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+    padding: 6px 12px;
+    border-radius: 14px;
+    font-size: 11px; color: #fff;
+  }
+  .card-info { padding: 16px; }
+  .card-name { font-size: 22px; font-weight: 800; margin-bottom: 6px; color: var(--text); }
+  .phone.classic .card-name { font-size: 26px; }
+  .card-name .age { font-weight: 400; color: var(--text-2); font-size: 18px; }
+  .card-bio { font-size: 12px; color: var(--text-2); }
+  .phone.classic .card-bio { font-size: 15px; }
+  .card-stats {
+    display: flex; gap: 12px;
+    margin-top: 12px;
+    padding: 10px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 12px;
+  }
+  .phone.classic .card-stats { background: #f0ede5; }
+  .stat { flex: 1; text-align: center; }
+  .stat-num { font-size: 15px; font-weight: 800; color: var(--gold); }
+  .phone.classic .stat-num { font-size: 19px; color: var(--red); }
+  .stat-lbl { font-size: 10px; color: var(--text-2); margin-top: 2px; }
+  .phone.classic .stat-lbl { font-size: 13px; }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .card-tag {
+    background: rgba(255,215,0,0.15);
+    color: #ffd700;
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+  .phone.classic .card-tag { background: #fff3c4; color: #856404; font-size: 14px; padding: 5px 12px; }
+  .card-tag.bad { background: rgba(201,48,44,0.2); color: #ff6b6b; }
+  .phone.classic .card-tag.bad { background: #ffd4d4; color: #8b0000; }
+
+  .swipe-actions {
+    display: flex; justify-content: center; gap: 20px;
+    padding: 16px 0 8px;
+  }
+  .swipe-btn {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 26px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    transition: transform .15s;
+  }
+  .phone.classic .swipe-btn { width: 72px; height: 72px; font-size: 34px; border: 3px solid #1a1a1a; }
+  .swipe-btn:active { transform: scale(0.9); }
+  .swipe-btn.no { background: #fff; color: var(--red); }
+  .swipe-btn.yes { background: linear-gradient(135deg, #2ea043, #14532d); color: #fff; }
+  .swipe-btn.super { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a1a1a; }
+
+  /* ============================================================
+     VENUE MAP
+  ============================================================ */
+  .map-screen { height: 100%; position: relative; }
+  .map-canvas {
+    height: 60%;
+    background:
+      radial-gradient(circle at 30% 40%, rgba(46,160,67,0.15) 0%, transparent 40%),
+      radial-gradient(circle at 70% 60%, rgba(201,48,44,0.15) 0%, transparent 40%),
+      linear-gradient(135deg, #1a2030 0%, #0d1018 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .phone.classic .map-canvas {
+    background:
+      radial-gradient(circle at 30% 40%, rgba(0,122,51,0.15) 0%, transparent 40%),
+      radial-gradient(circle at 70% 60%, rgba(160,38,34,0.1) 0%, transparent 40%),
+      #e8f0e3;
+  }
+  .map-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 30px 30px;
+  }
+  .phone.classic .map-grid { background-image:
+      linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px); }
+
+  .map-pin {
+    position: absolute;
+    width: 36px; height: 36px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    cursor: pointer;
+    border: 2px solid #fff;
+  }
+  .map-pin span { transform: rotate(45deg); font-size: 16px; }
+  .map-pin.t-fun { background: #2ea043; }
+  .map-pin.t-norm { background: #ffd700; }
+  .map-pin.t-mid { background: #4a90e2; }
+  .map-pin.t-rich { background: #c9302c; }
+  .map-pin.me { background: #fff; width: 24px; height: 24px; border-radius: 50%; transform: none; box-shadow: 0 0 0 6px rgba(255,255,255,0.2), 0 0 0 12px rgba(255,255,255,0.1); }
+  .map-pin.me span { font-size: 14px; transform: none; }
+
+  .venue-sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border-radius: 24px 24px 0 0;
+    padding: 20px;
+    max-height: 45%;
+    overflow-y: auto;
+    border-top: 2px solid var(--border);
+  }
+  .phone.classic .venue-sheet { background: #fff; border-top: 3px solid var(--green); }
+  .sheet-handle {
+    width: 40px; height: 4px;
+    background: var(--text-2);
+    border-radius: 2px;
+    margin: -10px auto 12px;
+    opacity: 0.5;
+  }
+  .venue-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .venue-row:last-child { border-bottom: none; }
+  .venue-thumb {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .phone.classic .venue-thumb { width: 56px; height: 56px; font-size: 28px; }
+  .venue-info { flex: 1; min-width: 0; }
+  .venue-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .phone.classic .venue-name { font-size: 17px; }
+  .venue-meta { font-size: 11px; color: var(--text-2); display: flex; gap: 8px; }
+  .phone.classic .venue-meta { font-size: 14px; }
+  .venue-cta {
+    background: var(--gold);
+    color: #1a1a1a;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 10px;
+  }
+  .phone.classic .venue-cta { background: var(--green); color: #fff; font-size: 15px; padding: 8px 14px; }
+
+  /* ============================================================
+     TABLE / AUTO-SCORING SCREEN
+  ============================================================ */
+  .table-screen { padding: 12px 20px; }
+  .table-header {
+    background: linear-gradient(135deg, #1d4d2e, #0d2818);
+    border-radius: 18px;
+    padding: 14px;
+    text-align: center;
+    margin-bottom: 14px;
+    border: 1px solid rgba(255,215,0,0.3);
+    color: #fff;
+  }
+  .phone.classic .table-header { background: var(--green); color: #fff; border: 3px solid var(--gold); }
+  .table-header .title { font-size: 16px; font-weight: 800; color: var(--gold); margin-bottom: 4px; }
+  .phone.classic .table-header .title { font-size: 20px; color: #fff; }
+  .table-header .sub { font-size: 12px; opacity: 0.8; }
+  .phone.classic .table-header .sub { font-size: 15px; }
+  .live-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: #ef4444;
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+
+  /* 10-sec countdown bar */
+  .countdown-bar {
+    margin-bottom: 12px;
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+  }
+  .phone.classic .countdown-bar { background: #fff; border: 2px solid var(--red); padding: 14px; }
+  .cd-top {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; font-size: 13px;
+  }
+  .phone.classic .cd-top { font-size: 16px; }
+  .cd-current { font-weight: 800; color: var(--text); }
+  .cd-time { font-weight: 900; font-size: 18px; color: var(--gold); }
+  .phone.classic .cd-time { font-size: 24px; color: var(--red); }
+  .cd-time.danger { color: #ef4444; animation: pulse 0.6s infinite; }
+  .cd-track {
+    width: 100%; height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .phone.classic .cd-track { background: #ddd; height: 10px; }
+  .cd-fill {
+    height: 100%;
+    width: 60%;
+    background: linear-gradient(90deg, #ffd700, #ff6b00);
+    transition: width 1s linear;
+  }
+  .cd-fill.danger { background: linear-gradient(90deg, #ef4444, #c9302c); }
+
+  .players-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .player-tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .phone.classic .player-tile { background: #fff; border: 2px solid var(--border); }
+  .player-tile.win {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #1a1a1a;
+    border-color: transparent;
+  }
+  .player-tile.turn {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(255,215,0,0.25);
+  }
+  .player-tile.lose {
+    background: rgba(201,48,44,0.15);
+    border-color: rgba(201,48,44,0.4);
+  }
+  .phone.classic .player-tile.lose { background: #ffe8e8; border-color: var(--red); }
+  .player-avatar {
+    width: 36px; height: 36px;
+    margin: 0 auto 6px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .phone.classic .player-avatar { width: 44px; height: 44px; font-size: 22px; background: #f0ede5; }
+  .player-name { font-size: 13px; font-weight: 700; }
+  .phone.classic .player-name { font-size: 16px; }
+  .player-score { font-size: 17px; font-weight: 800; margin-top: 4px; }
+  .phone.classic .player-score { font-size: 22px; }
+  .player-score.positive { color: #4ade80; }
+  .player-tile.win .player-score { color: #1a1a1a; }
+  .player-score.negative { color: #ef4444; }
+  .player-coin {
+    font-size: 10px;
+    margin-top: 2px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .phone.classic .player-coin { font-size: 13px; }
+
+  .scan-btn {
+    background: linear-gradient(135deg, #4a90e2, #2c5282);
+    border-radius: 16px;
+    padding: 16px;
+    text-align: center;
+    color: #fff;
+    font-weight: 800;
+    margin-bottom: 12px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .phone.classic .scan-btn { font-size: 18px; padding: 22px; background: var(--blue); border: 3px solid #1a1a1a; }
+  .scan-btn .ico { font-size: 22px; }
+
+  /* AI scan modal */
+  .modal-mask {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 500;
+    padding: 20px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 20px;
+    width: 100%;
+    max-height: 80%;
+    overflow-y: auto;
+    color: var(--text);
+  }
+  .phone.classic .modal { background: #fff; border: 3px solid var(--green); }
+  .modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+  .phone.classic .modal h3 { font-size: 22px; }
+  .modal .sub { font-size: 12px; color: var(--text-2); margin-bottom: 14px; }
+  .phone.classic .modal .sub { font-size: 15px; }
+
+  /* AI detected tiles preview */
+  .tile-preview {
+    background: linear-gradient(135deg, #1d4d2e, #0d2818);
+    padding: 14px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+  }
+  .mj-tile {
+    width: 26px; height: 38px;
+    background: #fff;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    color: #1a1a1a;
+    font-weight: 800;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    border-top: 2px solid #f0f0e8;
+  }
+  .mj-tile.red { color: var(--red); }
+  .mj-tile.green { color: #007a33; }
+  .mj-tile.blue { color: #1a4d7c; }
+
+  .detected-list {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .phone.classic .detected-list { background: #f8f8f0; border: 2px solid var(--border); font-size: 16px; padding: 14px; }
+  .detected-list .row {
+    display: flex; justify-content: space-between; padding: 6px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .detected-list .row:last-child { border-bottom: none; }
+  .detected-list b { color: var(--gold); }
+  .phone.classic .detected-list b { color: var(--red); }
+
+  .tai-section {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .phone.classic .tai-section { background: #fff; border: 2px solid var(--border); }
+  .tai-section h4 { font-size: 13px; color: var(--gold); margin-bottom: 12px; font-weight: 800; }
+  .phone.classic .tai-section h4 { font-size: 17px; color: var(--green); }
+  .tai-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .tai-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 6px;
+    text-align: center;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .2s;
+    color: var(--text);
+  }
+  .phone.classic .tai-chip { font-size: 15px; padding: 14px 6px; background: #fff; border: 2px solid var(--border); }
+  .tai-chip.selected {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #1a1a1a;
+    font-weight: 800;
+    border-color: transparent;
+  }
+  .phone.classic .tai-chip.selected { background: var(--green); color: #fff; }
+  .tai-chip .tai-num { font-size: 10px; color: var(--text-2); margin-top: 2px; }
+  .phone.classic .tai-chip .tai-num { font-size: 13px; }
+  .tai-chip.selected .tai-num { color: rgba(0,0,0,0.7); }
+  .phone.classic .tai-chip.selected .tai-num { color: rgba(255,255,255,0.85); }
+
+  .settle-row {
+    margin-top: 14px;
+    padding: 14px;
+    background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,140,0,0.1));
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text);
+  }
+  .phone.classic .settle-row { background: #fff3c4; border: 2px solid var(--gold); }
+  .settle-row .lbl { font-size: 13px; color: var(--text-2); }
+  .phone.classic .settle-row .lbl { font-size: 16px; color: var(--text); }
+  .settle-row .val { font-size: 24px; font-weight: 900; color: var(--gold); }
+  .phone.classic .settle-row .val { font-size: 30px; color: var(--red); }
+
+  .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .modal-btn {
+    padding: 14px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .phone.classic .modal-btn { font-size: 17px; padding: 18px; border: 3px solid #1a1a1a; }
+  .modal-btn.primary {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #1a1a1a;
+  }
+  .phone.classic .modal-btn.primary { background: var(--green); color: #fff; }
+  .modal-btn.secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .phone.classic .modal-btn.secondary { background: #fff; color: #1a1a1a; }
+
+  /* Consensus 3-vote UI */
+  .consensus-row {
+    margin: 14px 0;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .phone.classic .consensus-row { background: #f8f8f0; }
+  .consensus-row .label { font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
+  .phone.classic .consensus-row .label { font-size: 15px; }
+  .consensus-grid { display: flex; gap: 8px; }
+  .vote-tile {
+    flex: 1;
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    border: 2px solid transparent;
+  }
+  .phone.classic .vote-tile { background: #fff; border: 2px solid var(--border); }
+  .vote-tile.approved { background: rgba(46,160,67,0.2); border-color: #2ea043; }
+  .phone.classic .vote-tile.approved { background: #d4f4dd; border-color: var(--green); }
+  .vote-tile.pending { background: rgba(255,215,0,0.15); border-color: rgba(255,215,0,0.4); }
+  .vote-tile .av { font-size: 20px; }
+  .vote-tile .nm { font-size: 11px; margin-top: 4px; }
+  .phone.classic .vote-tile .nm { font-size: 14px; }
+  .vote-tile .st { font-size: 18px; margin-top: 4px; }
+
+  /* ============================================================
+     RANK SCREEN
+  ============================================================ */
+  .rank-hero {
+    padding: 28px 24px;
+    text-align: center;
+    background: radial-gradient(circle at center top, #c9302c 0%, #4a0000 60%, transparent 100%);
+    position: relative;
+  }
+  .phone.classic .rank-hero { background: var(--green); color: #fff; }
+  .crown {
+    font-size: 64px;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 4px 20px rgba(255,215,0,0.5));
+  }
+  .rank-name-big {
+    font-size: 30px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+  .phone.classic .rank-name-big { background: none; -webkit-text-fill-color: #fff; color: #fff; font-size: 36px; }
+  .rank-pts { font-size: 14px; color: #ffd700; margin-bottom: 16px; }
+  .phone.classic .rank-pts { font-size: 17px; color: #fff; }
+  .rank-progress-big { margin: 0 auto; width: 80%; height: 8px; background: rgba(0,0,0,0.4); border-radius: 4px; overflow: hidden; }
+  .rank-progress-big .bar { height: 100%; width: 68%; background: linear-gradient(90deg, #ffd700, #ff6b00); }
+  .next-rank { font-size: 11px; color: var(--text-2); margin-top: 8px; }
+  .phone.classic .next-rank { font-size: 14px; color: #f5d76e; }
+
+  .coins-card {
+    margin: 16px 24px;
+    background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,140,0,0.1));
+    border: 1px solid rgba(255,215,0,0.4);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .phone.classic .coins-card { background: #fff3c4; border: 2px solid var(--gold); }
+  .coins-card .ico { font-size: 36px; }
+  .coins-card .info { flex: 1; }
+  .coins-card .v { font-size: 22px; font-weight: 900; color: var(--gold); }
+  .phone.classic .coins-card .v { font-size: 28px; color: var(--red); }
+  .coins-card .l { font-size: 11px; color: var(--text-2); }
+  .phone.classic .coins-card .l { font-size: 14px; color: var(--text); }
+  .coins-card .go {
+    background: var(--gold);
+    color: #1a1a1a;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .phone.classic .coins-card .go { background: var(--green); color: #fff; font-size: 15px; padding: 10px 14px; }
+
+  .titles-section { padding: 12px 24px; }
+  .titles-section h3 { font-size: 15px; margin-bottom: 12px; color: var(--text); font-weight: 800; }
+  .phone.classic .titles-section h3 { font-size: 19px; }
+  .titles-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .title-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    position: relative;
+  }
+  .phone.classic .title-card { background: #fff; border: 2px solid var(--border); padding: 16px; }
+  .title-card.unlocked {
+    background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,140,0,0.05));
+    border-color: rgba(255,215,0,0.3);
+  }
+  .phone.classic .title-card.unlocked { background: #fff3c4; border-color: var(--gold); }
+  .title-card.locked { opacity: 0.5; }
+  .title-emoji { font-size: 34px; margin-bottom: 6px; }
+  .title-name { font-size: 13px; font-weight: 800; color: var(--gold); }
+  .phone.classic .title-name { font-size: 16px; color: var(--red); }
+  .title-desc { font-size: 10px; color: var(--text-2); margin-top: 4px; }
+  .phone.classic .title-desc { font-size: 13px; }
+  .title-lock { position: absolute; top: 8px; right: 8px; font-size: 14px; opacity: 0.5; }
+
+  .leaderboard { padding: 12px 24px 100px; }
+  .leaderboard h3 { font-size: 15px; margin-bottom: 12px; color: var(--text); font-weight: 800; }
+  .phone.classic .leaderboard h3 { font-size: 19px; }
+  .lb-row {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+  }
+  .phone.classic .lb-row { background: #fff; border: 2px solid var(--border); padding: 14px; }
+  .lb-row.me {
+    background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,140,0,0.1));
+    border: 1px solid rgba(255,215,0,0.4);
+  }
+  .phone.classic .lb-row.me { background: #fff3c4; border: 2px solid var(--gold); }
+  .lb-rank { width: 32px; font-weight: 900; color: var(--gold); text-align: center; }
+  .phone.classic .lb-rank { color: var(--red); font-size: 17px; }
+  .lb-rank.gold { font-size: 20px; }
+  .lb-name { flex: 1; font-size: 13px; color: var(--text); }
+  .phone.classic .lb-name { font-size: 17px; }
+  .lb-pts { font-size: 13px; color: var(--gold); font-weight: 800; }
+  .phone.classic .lb-pts { font-size: 16px; color: var(--red); }
+
+  /* ============================================================
+     PRO SUBSCRIPTION SCREEN
+  ============================================================ */
+  .pro-hero {
+    padding: 28px 24px;
+    text-align: center;
+    background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+    color: #1a1a1a;
+    position: relative;
+    overflow: hidden;
+  }
+  .phone.classic .pro-hero { background: var(--green); color: #fff; }
+  .pro-hero::after {
+    content: "👑";
+    position: absolute;
+    right: -20px; top: -20px;
+    font-size: 180px; opacity: 0.15;
+  }
+  .pro-hero .pre { font-size: 13px; font-weight: 700; opacity: 0.7; }
+  .pro-hero .title { font-size: 30px; font-weight: 900; margin: 4px 0; }
+  .phone.classic .pro-hero .title { font-size: 36px; }
+  .pro-hero .desc { font-size: 13px; opacity: 0.8; }
+  .phone.classic .pro-hero .desc { font-size: 16px; }
+
+  .price-card {
+    margin: -20px 24px 0;
+    background: var(--surface);
+    border: 2px solid var(--gold);
+    border-radius: 20px;
+    padding: 18px;
+    text-align: center;
+    position: relative;
+    z-index: 10;
+    color: var(--text);
+  }
+  .phone.classic .price-card { background: #fff; border: 3px solid var(--gold); }
+  .price-card .price { font-size: 42px; font-weight: 900; color: var(--gold); }
+  .phone.classic .price-card .price { font-size: 50px; color: var(--red); }
+  .price-card .price-sub { font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
+  .phone.classic .price-card .price-sub { font-size: 15px; }
+  .price-card .bonus {
+    background: linear-gradient(135deg, rgba(46,160,67,0.2), rgba(20,83,45,0.1));
+    border: 1px dashed #2ea043;
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 8px;
+  }
+  .phone.classic .price-card .bonus { background: #d4f4dd; border: 2px dashed var(--green); }
+  .price-card .bonus .b1 { font-size: 14px; font-weight: 800; color: #4ade80; }
+  .phone.classic .price-card .bonus .b1 { font-size: 17px; color: var(--green); }
+  .price-card .bonus .b2 { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+  .phone.classic .price-card .bonus .b2 { font-size: 14px; }
+
+  .benefits {
+    padding: 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .benefit-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .phone.classic .benefit-row { background: #fff; border: 2px solid var(--border); padding: 16px; }
+  .benefit-row .b-ico {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .phone.classic .benefit-row .b-ico { width: 44px; height: 44px; font-size: 24px; background: var(--green); color: #fff; }
+  .benefit-row .b-info { flex: 1; }
+  .benefit-row .b-title { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+  .phone.classic .benefit-row .b-title { font-size: 17px; }
+  .benefit-row .b-desc { font-size: 11px; color: var(--text-2); line-height: 1.4; }
+  .phone.classic .benefit-row .b-desc { font-size: 14px; }
+
+  .subscribe-btn {
+    margin: 14px 24px 100px;
+    padding: 18px;
+    background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+    border-radius: 18px;
+    text-align: center;
+    color: #1a1a1a;
+    font-weight: 900;
+    font-size: 17px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255,140,0,0.4);
+  }
+  .phone.classic .subscribe-btn { background: var(--green); color: #fff; font-size: 22px; padding: 24px; border: 3px solid #1a1a1a; }
+
+  /* Voucher modal */
+  .voucher-card {
+    background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+    border-radius: 18px;
+    padding: 18px;
+    color: #1a1a1a;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .phone.classic .voucher-card { background: var(--green); color: #fff; }
+  .voucher-card::after {
+    content: "🎟️";
+    position: absolute;
+    right: -10px; top: -10px;
+    font-size: 90px; opacity: 0.15;
+  }
+  .voucher-card .vt { font-size: 12px; font-weight: 700; opacity: 0.7; }
+  .voucher-card .vp { font-size: 36px; font-weight: 900; }
+  .voucher-card .vd { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .qr-area {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .qr-box {
+    width: 180px; height: 180px;
+    margin: 0 auto 10px;
+    background:
+      linear-gradient(45deg, #000 25%, transparent 25%),
+      linear-gradient(-45deg, #000 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #000 75%),
+      linear-gradient(-45deg, transparent 75%, #000 75%);
+    background-size: 18px 18px;
+    background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    border-radius: 8px;
+    position: relative;
+  }
+  .qr-box::before, .qr-box::after {
+    content: "";
+    position: absolute;
+    width: 40px; height: 40px;
+    border: 6px solid #000;
+    background: #fff;
+  }
+  .qr-box::before { top: 6px; left: 6px; }
+  .qr-box::after { top: 6px; right: 6px; }
+  .qr-code {
+    font-family: monospace;
+    font-size: 22px;
+    font-weight: 900;
+    color: #1a1a1a;
+    letter-spacing: 4px;
+    margin-top: 8px;
+  }
+  .qr-timer {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #999;
+    margin-top: 8px;
+  }
+  .qr-circle {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: conic-gradient(#ff6b00 0deg 270deg, #eee 270deg 360deg);
+    display: flex; align-items: center; justify-content: center;
+    color: #1a1a1a; font-weight: 800; font-size: 14px;
+    position: relative;
+  }
+  .qr-circle::before {
+    content: "";
+    position: absolute; inset: 5px;
+    background: #fff;
+    border-radius: 50%;
+  }
+  .qr-circle span { position: relative; z-index: 1; }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.85);
+    color: #ffd700;
+    padding: 12px 20px;
+    border-radius: 24px;
+    font-size: 13px;
+    z-index: 1500;
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+    border: 1px solid rgba(255,215,0,0.3);
+    white-space: nowrap;
+  }
+  .phone.classic .toast { background: #fff; color: var(--green); border: 2px solid var(--green); font-size: 16px; }
+  .toast.show { opacity: 1; }
+
+  /* Phone label */
+  .phone-label {
+    position: absolute;
+    top: -34px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,215,0,0.15);
+    color: #ffd700;
+    padding: 4px 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid rgba(255,215,0,0.3);
+  }
+  .phone-wrap { position: relative; }
+</style>
+</head>
+<body>
+
+<div class="phone-wrap">
+  <div class="phone-label">⚡ 熱血動漫 · 經典清晰 一鍵切換 →</div>
+<div class="phone" id="phone1">
+  <div class="notch"></div>
+  <div class="statusbar">
+    <span>9:41</span>
+    <span>● ● ● 🔋</span>
+  </div>
+
+  <!-- Mode toggle button -->
+  <div class="mode-toggle" onclick="toggleMode()" id="modeBtn">
+    🀄 切換經典版
+  </div>
+
+  <!-- ========== HOME ========== -->
+  <div class="screen active" id="screen-home">
+    <div class="home-hero">
+      <div class="greeting">嗨，今晚想開一局嗎？</div>
+      <div class="username">小明 <span style="font-size:14px;background:rgba(0,0,0,0.3);padding:3px 8px;border-radius:10px;">📍 中原大學商圈</span></div>
+
+      <div class="stat-strip">
+        <div class="stat-pill">
+          <div class="v">🪙 1,280</div>
+          <div class="l">麻雀幣</div>
+        </div>
+        <div class="stat-pill">
+          <div class="v">⭐ 4.9</div>
+          <div class="l">牌品信用</div>
+        </div>
+        <div class="stat-pill">
+          <div class="v">🔋 2/5</div>
+          <div class="l">本週發局</div>
+        </div>
+      </div>
+
+      <div class="rank-card">
+        <div class="rank-icon">💎</div>
+        <div class="rank-info">
+          <div class="rank-title">鑽石中 III</div>
+          <div class="rank-sub">距離大師發還有 320 分</div>
+          <div class="rank-progress"><div class="rank-progress-bar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-row">
+      <div class="cta-big cta-ranked" onclick="go('match'); setSegment('rank')">
+        <span class="emoji">⚔️</span>
+        <span class="title">排位賽</span>
+        <span class="small">盲配 · 純積分 · 無金錢</span>
+      </div>
+      <div class="cta-big cta-friend" onclick="go('match'); setSegment('friend')">
+        <span class="emoji">🍻</span>
+        <span class="title">朋友局</span>
+        <span class="small">揪人 · 自訂底台</span>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>📍 中原商圈無人雀莊</span>
+      <span class="see-all" onclick="go('map')">看地圖 ›</span>
+    </div>
+    <div class="room-list">
+      <div class="room-card" onclick="go('table')">
+        <div class="room-avatar">🏮</div>
+        <div class="room-info">
+          <div class="room-name">中原 24H 自助雀莊</div>
+          <div class="room-meta">
+            <span class="tier t-norm">🟡 普通</span>
+            <span>📍 280m</span>
+            <span>3/4 人</span>
+          </div>
+        </div>
+        <div class="room-status">缺1人</div>
+      </div>
+
+      <div class="room-card" onclick="go('table')">
+        <div class="room-avatar" style="background:linear-gradient(135deg,#c9302c,#8b0000);">💰</div>
+        <div class="room-info">
+          <div class="room-name">信義富豪會館</div>
+          <div class="room-meta">
+            <span class="tier t-rich">🔴 富豪</span>
+            <span>📍 3.4km</span>
+            <span>2/4 人</span>
+          </div>
+        </div>
+        <div class="room-status">缺2人</div>
+      </div>
+
+      <div class="room-card" onclick="go('table')">
+        <div class="room-avatar" style="background:linear-gradient(135deg,#4a90e2,#2c5282);">🌐</div>
+        <div class="room-info">
+          <div class="room-name">線上排位開打中</div>
+          <div class="room-meta">
+            <span class="tier t-mid">🔵 小資</span>
+            <span>🟢 即時</span>
+            <span>4/4 滿</span>
+          </div>
+        </div>
+        <div class="room-status fill">進行中</div>
+      </div>
+
+      <div class="room-card" onclick="go('table')">
+        <div class="room-avatar" style="background:linear-gradient(135deg,#2ea043,#14532d);">🎓</div>
+        <div class="room-info">
+          <div class="room-name">新手友善練習場</div>
+          <div class="room-meta">
+            <span class="tier t-fun">🟢 娛樂</span>
+            <span>📍 800m</span>
+            <span>1/4 人</span>
+          </div>
+        </div>
+        <div class="room-status">缺3人</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MATCH FILTERS ========== -->
+  <div class="screen" id="screen-match">
+    <div class="header">
+      <div class="back-btn" onclick="go('home')">‹</div>
+      <h2>找局</h2>
+    </div>
+
+    <div class="segmented">
+      <div class="seg-item active" id="seg-rank" onclick="setSegment('rank')">⚔️ 排位賽</div>
+      <div class="seg-item friend" id="seg-friend" onclick="setSegment('friend')">🍻 朋友局</div>
+    </div>
+
+    <div class="energy-banner" id="energyBanner">
+      <span>🔋 本週發局額度</span>
+      <span><b>2 / 5</b> · 訂閱 Pro 無限發局 ›</span>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label" id="rankNotice" style="display:none;">
+        ⚠️ 排位賽自動盲配，禁止熟人同桌
+      </div>
+
+      <div class="filter-label">財力級別</div>
+      <div class="tier-picker">
+        <div class="tier-tile t-fun" onclick="pickTier(this)">
+          <div class="dot">🟢</div>
+          <div class="tn">娛樂</div>
+        </div>
+        <div class="tier-tile t-norm active" onclick="pickTier(this)">
+          <div class="dot">🟡</div>
+          <div class="tn">普通</div>
+        </div>
+        <div class="tier-tile t-mid" onclick="pickTier(this)">
+          <div class="dot">🔵</div>
+          <div class="tn">小資</div>
+        </div>
+        <div class="tier-tile t-rich" onclick="pickTier(this)">
+          <div class="dot">🔴</div>
+          <div class="tn">富豪</div>
+        </div>
+      </div>
+
+      <div class="filter-label">牌型</div>
+      <div class="chips">
+        <div class="chip active" onclick="toggleChip(this)">台灣 16 張</div>
+        <div class="chip" onclick="toggleChip(this)">廣東 13 張</div>
+        <div class="chip" onclick="toggleChip(this)">日麻</div>
+      </div>
+
+      <div class="filter-label">範圍</div>
+      <div class="chips">
+        <div class="chip" onclick="toggleChip(this)">500m</div>
+        <div class="chip active" onclick="toggleChip(this)">1 km</div>
+        <div class="chip" onclick="toggleChip(this)">3 km</div>
+        <div class="chip" onclick="toggleChip(this)">5 km</div>
+        <div class="chip" onclick="toggleChip(this)">線上</div>
+      </div>
+
+      <div id="friendOnly">
+        <div class="filter-label">底 / 台 (僅朋友局)</div>
+        <div class="slider-row">
+          <span>底 NT$</span>
+          <span class="slider-val" id="bottomVal">100</span>
+        </div>
+        <input type="range" min="50" max="2000" step="50" value="100" oninput="document.getElementById('bottomVal').innerText=this.value">
+        <div class="slider-row" style="margin-top:14px;">
+          <span>台 NT$</span>
+          <span class="slider-val" id="taiVal">100</span>
+        </div>
+        <input type="range" min="50" max="2000" step="50" value="100" oninput="document.getElementById('taiVal').innerText=this.value">
+      </div>
+    </div>
+
+    <div class="match-btn" onclick="go('swipe')" id="matchBtn">🔍 開始盲配</div>
+  </div>
+
+  <!-- ========== SWIPE ========== -->
+  <div class="screen" id="screen-swipe">
+    <div class="header">
+      <div class="back-btn" onclick="go('match')">‹</div>
+      <h2>選你的牌友</h2>
+    </div>
+
+    <div class="swipe-area">
+      <div class="swipe-card" id="swipeCard">
+        <div class="photo" id="cardPhoto">
+          <span id="cardEmoji">🎴</span>
+          <div class="credit">⭐ 信用 4.8</div>
+          <div class="badge">💎 鑽石中</div>
+          <div class="distance" id="cardDist">📍 1.8 km</div>
+        </div>
+        <div class="card-info">
+          <div class="card-name" id="cardName">志明 <span class="age">28</span></div>
+          <div class="card-bio" id="cardBio">十年牌齡，門清最愛，輸贏不計較</div>
+          <div class="card-stats">
+            <div class="stat"><div class="stat-num" id="stat1">62%</div><div class="stat-lbl">勝率</div></div>
+            <div class="stat"><div class="stat-num" id="stat2">231</div><div class="stat-lbl">場數</div></div>
+            <div class="stat"><div class="stat-num" id="stat3">+1.2k</div><div class="stat-lbl">麻雀幣</div></div>
+          </div>
+          <div class="card-tags">
+            <div class="card-tag">🚭 不抽菸</div>
+            <div class="card-tag">⏰ 守時</div>
+            <div class="card-tag">💸 結帳乾脆</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="swipe-actions">
+        <div class="swipe-btn no" onclick="swipeNext('skip')">✕</div>
+        <div class="swipe-btn super" onclick="swipeNext('super')">⭐</div>
+        <div class="swipe-btn yes" onclick="swipeNext('add')">＋</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== VENUE MAP ========== -->
+  <div class="screen" id="screen-map">
+    <div class="header">
+      <div class="back-btn" onclick="go('home')">‹</div>
+      <h2>📍 雀莊雷達</h2>
+    </div>
+
+    <div class="map-screen">
+      <div class="map-canvas">
+        <div class="map-grid"></div>
+        <div class="map-pin t-norm" style="top:30%;left:35%;" onclick="toast('🟡 中原 24H 自助雀莊')"><span>🏮</span></div>
+        <div class="map-pin t-rich" style="top:18%;left:65%;" onclick="toast('🔴 富豪會館 - 信義')"><span>💰</span></div>
+        <div class="map-pin t-mid" style="top:55%;left:55%;" onclick="toast('🔵 小資牌室')"><span>🀄</span></div>
+        <div class="map-pin t-fun" style="top:62%;left:25%;" onclick="toast('🟢 新手練習場')"><span>🎓</span></div>
+        <div class="map-pin t-norm" style="top:42%;left:78%;" onclick="toast('🟡 連鎖雀莊')"><span>🏮</span></div>
+        <div class="map-pin me" style="top:45%;left:45%;"><span>📍</span></div>
+      </div>
+
+      <div class="venue-sheet">
+        <div class="sheet-handle"></div>
+        <div style="font-size:13px;color:var(--text-2);margin-bottom:10px;font-weight:700;">附近 5 家特約場館</div>
+
+        <div class="venue-row" onclick="go('table')">
+          <div class="venue-thumb" style="background:linear-gradient(135deg,#ffd700,#ff8c00);">🏮</div>
+          <div class="venue-info">
+            <div class="venue-name">中原 24H 自助雀莊</div>
+            <div class="venue-meta">
+              <span class="tier t-norm">🟡 普通</span>
+              <span>📍 280m</span>
+              <span>🪑 2 桌空</span>
+            </div>
+          </div>
+          <div class="venue-cta">免單</div>
+        </div>
+
+        <div class="venue-row" onclick="go('table')">
+          <div class="venue-thumb" style="background:linear-gradient(135deg,#c9302c,#8b0000);">💰</div>
+          <div class="venue-info">
+            <div class="venue-name">信義富豪會館</div>
+            <div class="venue-meta">
+              <span class="tier t-rich">🔴 富豪</span>
+              <span>📍 3.4km</span>
+              <span>🪑 1 桌空</span>
+            </div>
+          </div>
+          <div class="venue-cta">預約</div>
+        </div>
+
+        <div class="venue-row" onclick="go('table')">
+          <div class="venue-thumb" style="background:linear-gradient(135deg,#2ea043,#14532d);">🎓</div>
+          <div class="venue-info">
+            <div class="venue-name">新手友善練習場</div>
+            <div class="venue-meta">
+              <span class="tier t-fun">🟢 娛樂</span>
+              <span>📍 800m</span>
+              <span>🪑 4 桌空</span>
+            </div>
+          </div>
+          <div class="venue-cta">預約</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE (in game) ========== -->
+  <div class="screen" id="screen-table">
+    <div class="header">
+      <div class="back-btn" onclick="go('home')">‹</div>
+      <h2>進行中 · 排位</h2>
+    </div>
+
+    <div class="table-screen">
+      <div class="table-header">
+        <div class="title"><span class="live-dot"></span>第 8 局 · 東風圈</div>
+        <div class="sub">🟡 普通局 · 中原 24H 自助雀莊</div>
+      </div>
+
+      <div class="countdown-bar">
+        <div class="cd-top">
+          <span class="cd-current">⏰ 志明 出牌中…</span>
+          <span class="cd-time" id="cdTime">6 秒</span>
+        </div>
+        <div class="cd-track"><div class="cd-fill" id="cdFill" style="width:60%"></div></div>
+      </div>
+
+      <div class="players-grid">
+        <div class="player-tile turn">
+          <div class="player-avatar">🀄</div>
+          <div class="player-name">你 (莊)</div>
+          <div class="player-score positive">+1,200</div>
+          <div class="player-coin">🪙 +12</div>
+        </div>
+        <div class="player-tile">
+          <div class="player-avatar">😅</div>
+          <div class="player-name">志明</div>
+          <div class="player-score negative">-400</div>
+          <div class="player-coin">🪙 -4</div>
+        </div>
+        <div class="player-tile">
+          <div class="player-avatar">🤔</div>
+          <div class="player-name">小華</div>
+          <div class="player-score negative">-400</div>
+          <div class="player-coin">🪙 -4</div>
+        </div>
+        <div class="player-tile">
+          <div class="player-avatar">😎</div>
+          <div class="player-name">阿傑</div>
+          <div class="player-score negative">-400</div>
+          <div class="player-coin">🪙 -4</div>
+        </div>
+      </div>
+
+      <div class="scan-btn" onclick="openScanModal()">
+        <span class="ico">📷</span>
+        <span>胡牌！掃描算台</span>
+      </div>
+
+      <div class="tai-section">
+        <h4>🀙 手動選台（AI 輔助微調）</h4>
+        <div class="tai-grid">
+          <div class="tai-chip selected" onclick="toggleSel(this); recalc();">門清<div class="tai-num">+1台</div></div>
+          <div class="tai-chip selected" onclick="toggleSel(this); recalc();">自摸<div class="tai-num">+1台</div></div>
+          <div class="tai-chip selected" onclick="toggleSel(this); recalc();">莊家<div class="tai-num">+1台</div></div>
+          <div class="tai-chip" onclick="toggleSel(this); recalc();">平胡<div class="tai-num">+2台</div></div>
+          <div class="tai-chip" onclick="toggleSel(this); recalc();">碰碰胡<div class="tai-num">+4台</div></div>
+          <div class="tai-chip" onclick="toggleSel(this); recalc();">混一色<div class="tai-num">+4台</div></div>
+          <div class="tai-chip" onclick="toggleSel(this); recalc();">清一色<div class="tai-num">+8台</div></div>
+          <div class="tai-chip" onclick="toggleSel(this); recalc();">海底撈<div class="tai-num">+1台</div></div>
+          <div class="tai-chip" onclick="toggleSel(this); recalc();">槓上開<div class="tai-num">+1台</div></div>
+        </div>
+
+        <div class="settle-row">
+          <div>
+            <div class="lbl">本局結算（自摸）</div>
+            <div style="font-size:11px;color:var(--text-2);margin-top:2px;" id="settleSub">底100 + 3台 × 100 × 3家</div>
+          </div>
+          <div class="val" id="settleVal">+1,200</div>
+        </div>
+
+        <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="modal-btn secondary" onclick="toast('已重置')">重置</div>
+          <div class="modal-btn primary" onclick="openConsensus()">送出共識結算</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== RANK ========== -->
+  <div class="screen" id="screen-rank">
+    <div class="rank-hero">
+      <div class="crown">👑</div>
+      <div class="rank-name-big">鑽石中 III</div>
+      <div class="rank-pts">2,680 分 · 賽季排名 #1,247</div>
+      <div class="rank-progress-big"><div class="bar"></div></div>
+      <div class="next-rank">距離 大師發 還有 320 分</div>
+    </div>
+
+    <div class="coins-card">
+      <div class="ico">🪙</div>
+      <div class="info">
+        <div class="v">1,280</div>
+        <div class="l">麻雀幣 · 可兌超商免費咖啡 / 場地券</div>
+      </div>
+      <div class="go" onclick="toast('🎁 福利社功能 demo')">福利社</div>
+    </div>
+
+    <div class="titles-section">
+      <h3>🏅 我的稱號</h3>
+      <div class="titles-grid">
+        <div class="title-card unlocked">
+          <div class="title-emoji">🧘</div>
+          <div class="title-name">門清達人</div>
+          <div class="title-desc">門清胡牌 50 次</div>
+        </div>
+        <div class="title-card unlocked">
+          <div class="title-emoji">🎯</div>
+          <div class="title-name">自摸狂魔</div>
+          <div class="title-desc">自摸 100 次</div>
+        </div>
+        <div class="title-card locked">
+          <div class="title-lock">🔒</div>
+          <div class="title-emoji">👑</div>
+          <div class="title-name">麻中之王</div>
+          <div class="title-desc">賽季 TOP 100</div>
+        </div>
+        <div class="title-card locked">
+          <div class="title-lock">🔒</div>
+          <div class="title-emoji">🏛️</div>
+          <div class="title-name">中原館主</div>
+          <div class="title-desc">中原雀莊 賽季 #1</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="leaderboard">
+      <h3>🏆 中原商圈 賽季排行榜</h3>
+      <div class="lb-row">
+        <div class="lb-rank gold">🥇</div>
+        <div class="lb-name">麻將之神_Kevin</div>
+        <div class="lb-pts">9,840</div>
+      </div>
+      <div class="lb-row">
+        <div class="lb-rank gold">🥈</div>
+        <div class="lb-name">東風阿姨</div>
+        <div class="lb-pts">9,720</div>
+      </div>
+      <div class="lb-row">
+        <div class="lb-rank gold">🥉</div>
+        <div class="lb-name">清一色魔人</div>
+        <div class="lb-pts">9,510</div>
+      </div>
+      <div class="lb-row">
+        <div class="lb-rank">4</div>
+        <div class="lb-name">中原林老師</div>
+        <div class="lb-pts">9,402</div>
+      </div>
+      <div class="lb-row">
+        <div class="lb-rank">5</div>
+        <div class="lb-name">板橋胡神</div>
+        <div class="lb-pts">9,288</div>
+      </div>
+      <div style="text-align:center;color:var(--text-2);margin:8px 0;">⋮</div>
+      <div class="lb-row me">
+        <div class="lb-rank">1247</div>
+        <div class="lb-name">小明 (你)</div>
+        <div class="lb-pts">2,680</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PRO SUBSCRIPTION ========== -->
+  <div class="screen" id="screen-pro">
+    <div class="pro-hero">
+      <div class="pre">「贏麻了」</div>
+      <div class="title">👑 PRO 會員</div>
+      <div class="desc">百元預付，下次打牌全額免單</div>
+    </div>
+
+    <div class="price-card">
+      <div class="price">$100</div>
+      <div class="price-sub">／月 · 隨時取消</div>
+      <div class="bonus">
+        <div class="b1">🎁 立即送 NT$100 免單券</div>
+        <div class="b2">中原合作店家全額贊助 · 訂閱即回本</div>
+      </div>
+    </div>
+
+    <div class="benefits">
+      <div class="benefit-row">
+        <div class="b-ico">🎟️</div>
+        <div class="b-info">
+          <div class="b-title">百元免單券（殺手級）</div>
+          <div class="b-desc">特約無人店免兩小時台費 100 元 · 動態 QR 防外流</div>
+        </div>
+      </div>
+      <div class="benefit-row">
+        <div class="b-ico">🔋</div>
+        <div class="b-info">
+          <div class="b-title">無限發局權</div>
+          <div class="b-desc">解除每週 5 次當主揪限制 · 隨時開車</div>
+        </div>
+      </div>
+      <div class="benefit-row">
+        <div class="b-ico">⚔️</div>
+        <div class="b-info">
+          <div class="b-title">大師排位無門檻</div>
+          <div class="b-desc">無限次進入富豪/大師局 · 專屬金色華麗特效</div>
+        </div>
+      </div>
+      <div class="benefit-row">
+        <div class="b-ico">📊</div>
+        <div class="b-info">
+          <div class="b-title">AI 雀神大數據教練</div>
+          <div class="b-desc">「碰么九後放槍率暴增 40%」深度牌力報告</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subscribe-btn" onclick="openVoucher()">🎉 立即訂閱 · 領免單券</div>
+  </div>
+
+  <!-- ===== AI SCAN MODAL ===== -->
+  <div class="modal-mask" id="modalScan">
+    <div class="modal">
+      <h3>🤖 AI 算台 · 微調確認</h3>
+      <div class="sub">送出共識前，請確認辨識結果（可手動調整）</div>
+
+      <div class="tile-preview">
+        <div class="mj-tile green">一</div>
+        <div class="mj-tile green">二</div>
+        <div class="mj-tile green">三</div>
+        <div class="mj-tile blue">🀙</div>
+        <div class="mj-tile blue">🀚</div>
+        <div class="mj-tile blue">🀛</div>
+        <div class="mj-tile">🀇</div>
+        <div class="mj-tile">🀈</div>
+        <div class="mj-tile">🀉</div>
+        <div class="mj-tile red">🀄</div>
+        <div class="mj-tile red">🀄</div>
+        <div class="mj-tile red">🀄</div>
+        <div class="mj-tile">🀅</div>
+        <div class="mj-tile">🀅</div>
+        <div class="mj-tile">🀅</div>
+        <div class="mj-tile" style="background:#ffd700;">🀅</div>
+        <div class="mj-tile" style="background:#ffd700;">🀅</div>
+      </div>
+
+      <div class="detected-list">
+        <div class="row"><span>AI 偵測台型</span><b>門清 + 自摸 + 莊 + 中發雙台</b></div>
+        <div class="row"><span>合計台數</span><b>5 台</b></div>
+        <div class="row"><span>本局結算</span><b style="font-size:18px;">+1,800</b></div>
+      </div>
+
+      <div class="modal-actions">
+        <div class="modal-btn secondary" onclick="closeScan()">✋ 我要微調</div>
+        <div class="modal-btn primary" onclick="closeScan(); openConsensus();">✅ 確認送出</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CONSENSUS MODAL ===== -->
+  <div class="modal-mask" id="modalConsensus">
+    <div class="modal">
+      <h3>🗳️ 多方共識結算</h3>
+      <div class="sub">等待其他三家蓋章確認（90 秒超時則仲裁）</div>
+
+      <div class="settle-row" style="margin-top:0;margin-bottom:14px;">
+        <div>
+          <div class="lbl">小明 自摸</div>
+          <div style="font-size:11px;color:var(--text-2);margin-top:2px;">門清 + 自摸 + 莊 = 3 台</div>
+        </div>
+        <div class="val">+1,200</div>
+      </div>
+
+      <div class="consensus-row">
+        <div class="label">三家共識進度（2/3 已同意）</div>
+        <div class="consensus-grid">
+          <div class="vote-tile approved">
+            <div class="av">😅</div>
+            <div class="nm">志明</div>
+            <div class="st">✅</div>
+          </div>
+          <div class="vote-tile approved">
+            <div class="av">🤔</div>
+            <div class="nm">小華</div>
+            <div class="st">✅</div>
+          </div>
+          <div class="vote-tile pending">
+            <div class="av">😎</div>
+            <div class="nm">阿傑</div>
+            <div class="st">⏳</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <div class="modal-btn secondary" onclick="toast('已發起爭議仲裁')">❌ 爭議</div>
+        <div class="modal-btn primary" onclick="closeConsensus(); toast('🎉 結算完成 +1,200 / +12 麻雀幣')">⏳ 等待中</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VOUCHER MODAL ===== -->
+  <div class="modal-mask" id="modalVoucher">
+    <div class="modal">
+      <h3>🎟️ 免單券 · 線下核銷</h3>
+      <div class="sub">中原 24H 自助雀莊 · 全額贊助 · 一次性序號</div>
+
+      <div class="voucher-card">
+        <div class="vt">NT$ 100 台費</div>
+        <div class="vp">免單券</div>
+        <div class="vd">有效期：今日 23:59</div>
+      </div>
+
+      <div class="qr-area">
+        <div class="qr-box"></div>
+        <div class="qr-code" id="qrCode">CYCU100F</div>
+        <div class="qr-timer">
+          <div class="qr-circle"><span id="qrTimer">27</span></div>
+          <span>秒後自動換碼（防截圖外流）</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <div class="modal-btn secondary" onclick="closeVoucher()">關閉</div>
+        <div class="modal-btn primary" onclick="closeVoucher(); toast('🎉 核銷成功！')">已輸入機台</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABBAR -->
+  <div class="tabbar">
+    <div class="tab active" id="tab-home" onclick="go('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>
+      <span>首頁</span>
+    </div>
+    <div class="tab" id="tab-map" onclick="go('map')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+      <span>雀莊</span>
+    </div>
+    <div class="tab" id="tab-table" onclick="go('table')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>
+      <span>牌桌</span>
+    </div>
+    <div class="tab" id="tab-rank" onclick="go('rank')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6a6 6 0 11-12 0zM12 15v6M8 21h8"/></svg>
+      <span>排位</span>
+    </div>
+    <div class="tab" id="tab-pro" onclick="go('pro')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7-3 12H6L3 9z"/></svg>
+      <span>Pro</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+</div>
+
+<script>
+  const screens = ['home','match','swipe','map','table','rank','pro'];
+  const tabbed = ['home','map','table','rank','pro'];
+  function go(name) {
+    screens.forEach(s => {
+      const el = document.getElementById('screen-'+s);
+      if (el) el.classList.toggle('active', s === name);
+    });
+    tabbed.forEach(s => {
+      const t = document.getElementById('tab-'+s);
+      if (t) t.classList.toggle('active', s === name);
+    });
+    document.querySelector('.screen.active')?.scrollTo(0,0);
+  }
+
+  // Mode toggle: anime <-> classic
+  function toggleMode() {
+    const p = document.getElementById('phone1');
+    p.classList.toggle('classic');
+    const btn = document.getElementById('modeBtn');
+    if (p.classList.contains('classic')) {
+      btn.innerText = '⚡ 切換動漫版';
+      toast('🀄 經典清晰模式');
+    } else {
+      btn.innerText = '🀄 切換經典版';
+      toast('⚡ 熱血動漫模式');
+    }
+  }
+
+  function toggleChip(el) { el.classList.toggle('active'); }
+  function toggleSel(el) { el.classList.toggle('selected'); }
+  function pickTier(el) {
+    el.parentElement.querySelectorAll('.tier-tile').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  // Match segment toggle
+  function setSegment(which) {
+    document.getElementById('seg-rank').classList.toggle('active', which==='rank');
+    document.getElementById('seg-friend').classList.toggle('active', which==='friend');
+    document.getElementById('rankNotice').style.display = which==='rank' ? 'block' : 'none';
+    document.getElementById('friendOnly').style.display = which==='friend' ? 'block' : 'none';
+    document.getElementById('matchBtn').innerText = which==='rank' ? '⚔️ 開始盲配排位' : '🔍 揪人開朋友局';
+    document.getElementById('energyBanner').style.display = which==='friend' ? 'flex' : 'none';
+  }
+
+  // Swipe profiles
+  const profiles = [
+    {emoji:'🎴', name:'志明', age:28, bio:'十年牌齡，門清最愛，輸贏不計較', winRate:'62%', games:231, coin:'+1.2k', dist:'1.8 km', bg:'linear-gradient(135deg, #ff6b6b, #c9302c)', credit:'⭐ 4.8'},
+    {emoji:'🀄', name:'美玲', age:34, bio:'富豪局常客，三家賠胡是日常', winRate:'71%', games:512, coin:'+8.4k', dist:'2.3 km', bg:'linear-gradient(135deg, #ffd700, #ff8c00)', credit:'⭐ 4.9'},
+    {emoji:'🎲', name:'阿傑', age:25, bio:'新手剛上手，找人陪練！', winRate:'38%', games:42, coin:'+120', dist:'600 m', bg:'linear-gradient(135deg, #4a90e2, #2c5282)', credit:'⭐ 4.6'},
+    {emoji:'🐉', name:'老張', age:52, bio:'退休警官，週末固定揪團', winRate:'58%', games:1284, coin:'+15k', dist:'3.1 km', bg:'linear-gradient(135deg, #2ea043, #14532d)', credit:'⭐ 5.0'},
+    {emoji:'🦊', name:'Linda', age:30, bio:'日麻 9 段，會打台灣 16 張', winRate:'69%', games:888, coin:'+4.2k', dist:'4.2 km', bg:'linear-gradient(135deg, #7c3aed, #4c1d95)', credit:'⭐ 4.7'},
+  ];
+  let idx = 0;
+  function swipeNext(action) {
+    if (action === 'add') toast('✅ 已加入，等對方確認');
+    else if (action === 'super') toast('⭐ 已送出超級湊咖！');
+    else toast('✕ 已略過');
+    idx = (idx + 1) % profiles.length;
+    const p = profiles[idx];
+    const card = document.getElementById('swipeCard');
+    card.style.transform = 'translateX(' + (action==='skip'?'-':'') + '100%) rotate(' + (action==='skip'?'-':'') + '15deg)';
+    card.style.opacity = '0';
+    setTimeout(() => {
+      document.getElementById('cardEmoji').innerText = p.emoji;
+      document.getElementById('cardName').innerHTML = p.name + ' <span class="age">' + p.age + '</span>';
+      document.getElementById('cardBio').innerText = p.bio;
+      document.getElementById('cardDist').innerText = '📍 ' + p.dist;
+      document.getElementById('stat1').innerText = p.winRate;
+      document.getElementById('stat2').innerText = p.games;
+      document.getElementById('stat3').innerText = p.coin;
+      document.getElementById('cardPhoto').style.background = p.bg;
+      document.querySelector('.photo .credit').innerText = p.credit;
+      card.style.transition = 'none';
+      card.style.transform = 'translateX(0) rotate(0)';
+      card.style.opacity = '1';
+      setTimeout(() => card.style.transition = 'all .3s', 50);
+    }, 300);
+  }
+
+  function recalc() {
+    const selected = document.querySelectorAll('#screen-table .tai-chip.selected');
+    let tai = 0;
+    selected.forEach(c => {
+      const m = c.innerText.match(/\+(\d+)台/);
+      if (m) tai += parseInt(m[1]);
+    });
+    const base = 100;
+    const win = (base + tai * 100) * 3;
+    document.getElementById('settleVal').innerText = '+' + win.toLocaleString();
+    document.getElementById('settleSub').innerText = `底${base} + ${tai}台 × 100 × 3家`;
+  }
+
+  function openScanModal() { document.getElementById('modalScan').classList.add('show'); }
+  function closeScan() { document.getElementById('modalScan').classList.remove('show'); }
+  function openConsensus() { document.getElementById('modalConsensus').classList.add('show'); }
+  function closeConsensus() { document.getElementById('modalConsensus').classList.remove('show'); }
+  function openVoucher() { document.getElementById('modalVoucher').classList.add('show'); startQRTimer(); }
+  function closeVoucher() { document.getElementById('modalVoucher').classList.remove('show'); stopQRTimer(); }
+
+  // QR refresh simulation
+  let qrInt = null;
+  function startQRTimer() {
+    let t = 27;
+    document.getElementById('qrTimer').innerText = t;
+    qrInt = setInterval(() => {
+      t--;
+      if (t <= 0) {
+        t = 30;
+        const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        let code = 'CYCU';
+        for (let i=0;i<4;i++) code += chars[Math.floor(Math.random()*chars.length)];
+        document.getElementById('qrCode').innerText = code;
+      }
+      document.getElementById('qrTimer').innerText = t;
+    }, 1000);
+  }
+  function stopQRTimer() { if (qrInt) { clearInterval(qrInt); qrInt = null; } }
+
+  // 10-sec countdown simulation
+  let cdT = 6;
+  setInterval(() => {
+    cdT--;
+    if (cdT < 0) cdT = 10;
+    const pct = (cdT/10)*100;
+    document.getElementById('cdTime').innerText = cdT + ' 秒';
+    document.getElementById('cdFill').style.width = pct + '%';
+    const dangerous = cdT <= 3;
+    document.getElementById('cdTime').classList.toggle('danger', dangerous);
+    document.getElementById('cdFill').classList.toggle('danger', dangerous);
+  }, 1000);
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+</script>
+</body>
+</html>

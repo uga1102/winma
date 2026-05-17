@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(where node *)",
+      "Bash(where npx *)",
+      "Bash(where py *)",
+      "Bash(where python3 *)",
+      "Bash(where powershell *)",
+      "Bash(where pwsh *)",
+      "Bash(where ruby *)",
+      "Bash(where php *)",
+      "Bash(where deno *)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\\\Users\\\\Admin\\\\Desktop\\\\贏麻了\\\\serve.ps1\")",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:5733/)",
+      "Bash(kill %1)",
+      "Bash(wait)",
+      "Bash(where gh *)",
+      "Bash(gh auth *)",
+      "Bash(where git *)",
+      "Bash(where gh.exe)",
+      "Read(//c/Program Files/**)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git -c user.email=you@example.com -c user.name=winma commit -m 'feat: initial commit - 贏麻了 app prototype *)"
+    ]
+  }
+}
